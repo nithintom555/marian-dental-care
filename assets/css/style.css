@@ -493,12 +493,35 @@ h2 span {
 
 /* =========================================
    TREATMENT CAROUSEL
+   (auto-scrolls, and can be swiped on touch
+   screens or dragged with the mouse)
 ========================================= */
 
 .treatment-strip {
     width: 100%;
-    overflow: hidden;
+    overflow-x: auto;
+    overflow-y: hidden;
     padding: 8px 0 18px;
+    cursor: grab;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.treatment-strip::-webkit-scrollbar {
+    display: none;
+}
+
+.treatment-strip.is-dragging {
+    cursor: grabbing;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.treatment-strip img {
+    -webkit-user-drag: none;
+    user-select: none;
 }
 
 .treatment-track {
@@ -506,15 +529,10 @@ h2 span {
     align-items: stretch;
     gap: 0;
     width: max-content;
-    animation: treatmentScrollRight 100s linear infinite;
 }
 
 .treatment-card {
     margin-right: 22px;
-}
-
-.treatment-strip:hover .treatment-track {
-    animation-play-state: paused;
 }
 
 .card {
@@ -574,16 +592,6 @@ h2 span {
     display: flex;
     justify-content: center;
     margin-top: 35px;
-}
-
-@keyframes treatmentScrollRight {
-    from {
-        transform: translateX(-50%);
-    }
-
-    to {
-        transform: translateX(0);
-    }
 }
 
 
