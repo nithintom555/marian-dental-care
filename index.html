@@ -1224,5 +1224,175 @@
         });
     </script>
 
+    <!-- TREATMENTS CAROUSEL: AUTO-SCROLL + SWIPE (touch) + DRAG (mouse) -->
+    <script>
+        (function () {
+            const strip = document.querySelector(".treatment-strip");
+            const track = document.querySelector(".treatment-track");
+
+            if (!strip || !track) return;
+
+            const reduceMotion = window.matchMedia(
+                "(prefers-reduced-motion: reduce)"
+            ).matches;
+
+            const SPEED = 0.8;          // auto-scroll speed (pixels per frame)
+            const RESUME_DELAY = 2500;  // ms to wait after you stop before auto-scroll resumes
+
+            let pos = 0;                // current scroll position (kept as a decimal)
+            let hovering = false;
+            let touching = false;
+            let focused = false;
+            let dragging = false;
+            let moved = false;
+            let startX = 0;
+            let startScroll = 0;
+            let lastInteraction = 0;
+
+            // The track holds the cards twice, so one "set" is half the width
+            function setWidth() {
+                return strip.scrollWidth / 2;
+            }
+
+            // Keep the loop seamless when scrolling in either direction
+            function wrap() {
+                const w = setWidth();
+                if (w <= 0) return;
+
+                if (strip.scrollLeft <= 0) {
+                    strip.scrollLeft += w;
+                } else if (strip.scrollLeft >= w) {
+                    strip.scrollLeft -= w;
+                }
+
+                pos = strip.scrollLeft;
+            }
+
+            function start() {
+                strip.scrollLeft = setWidth();
+                pos = strip.scrollLeft;
+            }
+
+            // Detect scrolling done by the visitor (swipe, trackpad, drag)
+            strip.addEventListener("scroll", function () {
+                if (Math.abs(strip.scrollLeft - pos) > 2) {
+                    lastInteraction = Date.now();
+                    pos = strip.scrollLeft;
+                    wrap();
+                }
+            }, { passive: true });
+
+            // Touch swipe (native scrolling does the movement)
+            strip.addEventListener("touchstart", function () {
+                touching = true;
+                lastInteraction = Date.now();
+            }, { passive: true });
+
+            strip.addEventListener("touchend", function () {
+                touching = false;
+                lastInteraction = Date.now();
+            }, { passive: true });
+
+            strip.addEventListener("touchcancel", function () {
+                touching = false;
+                lastInteraction = Date.now();
+            }, { passive: true });
+
+            // Pause while the mouse is over the carousel
+            strip.addEventListener("mouseenter", function () {
+                hovering = true;
+            });
+
+            strip.addEventListener("mouseleave", function () {
+                hovering = false;
+                lastInteraction = Date.now();
+            });
+
+            // Pause while a card is focused with the keyboard
+            strip.addEventListener("focusin", function () {
+                focused = true;
+            });
+
+            strip.addEventListener("focusout", function () {
+                focused = false;
+                lastInteraction = Date.now();
+            });
+
+            // Mouse drag (click and drag left or right)
+            strip.addEventListener("mousedown", function (event) {
+                if (event.button !== 0) return;
+
+                dragging = true;
+                moved = false;
+                startX = event.clientX;
+                startScroll = strip.scrollLeft;
+                strip.classList.add("is-dragging");
+            });
+
+            window.addEventListener("mousemove", function (event) {
+                if (!dragging) return;
+
+                const distance = event.clientX - startX;
+
+                if (Math.abs(distance) > 5) {
+                    moved = true;
+                }
+
+                strip.scrollLeft = startScroll - distance;
+                pos = strip.scrollLeft;
+                wrap();
+                lastInteraction = Date.now();
+            });
+
+            window.addEventListener("mouseup", function () {
+                if (!dragging) return;
+
+                dragging = false;
+                strip.classList.remove("is-dragging");
+                lastInteraction = Date.now();
+            });
+
+            // Do not open a treatment page when the visitor was dragging
+            strip.addEventListener("click", function (event) {
+                if (moved) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    moved = false;
+                }
+            }, true);
+
+            // Stop the browser from dragging the images/links as ghost files
+            strip.addEventListener("dragstart", function (event) {
+                event.preventDefault();
+            });
+
+            // Automatic scrolling (moves to the right, same as before)
+            function tick() {
+                const paused =
+                    hovering ||
+                    touching ||
+                    focused ||
+                    dragging ||
+                    Date.now() - lastInteraction < RESUME_DELAY;
+
+                if (!paused && !reduceMotion) {
+                    pos -= SPEED;
+
+                    if (pos <= 0) {
+                        pos += setWidth();
+                    }
+
+                    strip.scrollLeft = pos;
+                }
+
+                requestAnimationFrame(tick);
+            }
+
+            start();
+            window.addEventListener("load", start);
+            requestAnimationFrame(tick);
+        })();
+    </script>
+
 </body>
 </html>
